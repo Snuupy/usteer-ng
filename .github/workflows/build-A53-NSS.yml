@@ -1,0 +1,54 @@
+
+    
+  
+name: Publish A53 NSS
+
+on:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.arch }} / ${{ matrix.version }} build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      matrix:
+        arch: [aarch64_cortex-a53]
+        version: [SNAPSHOT]
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: NilsRo/usteer-ng
+          ref: master
+          fetch-depth: 0
+
+      - name: Exclude ap-monitor from the APK build
+        run: |
+          sed -i 's/^ADD_EXECUTABLE(ap-monitor monitor.c parse.c)$/ADD_EXECUTABLE(ap-monitor EXCLUDE_FROM_ALL monitor.c parse.c)/' CMakeLists.txt
+          grep -Fx 'ADD_EXECUTABLE(ap-monitor EXCLUDE_FROM_ALL monitor.c parse.c)' CMakeLists.txt
+          # OpenWrt's Build/Prepare copies the files from the Git index.
+          git add -- CMakeLists.txt
+
+      - name: Build
+        uses: cmangla/gh-action-sdk@pr-hash-fixup-option
+        env:
+          ARCH: qualcommax-ipq807x-${{ matrix.version }}
+          V: sc
+          PACKAGES: usteer-ng
+          FIXUP: 1
+          NO_DEFAULT_FEEDS: 1
+          EXTRA_FEEDS: >-
+            src-git|base|https://github.com/JuliusBairaktaris/openwrt-ppe-nss.git^618dace8e8c48f0ffbc206ba30a314d2915bc13d
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: usteer-ng-ppe-nss-20261218T090120Z-${{ matrix.arch }}
+          retention-days: 14
+          path: bin/packages/${{ matrix.arch }}/action/*.apk
+          if-no-files-found: error
+
