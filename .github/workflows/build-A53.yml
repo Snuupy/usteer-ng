@@ -1,8 +1,6 @@
 
     
   
-name: Publish A53
-
 on:
   workflow_dispatch:
 
@@ -22,6 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          repository: NilsRo/usteer-ng
+          ref: master
           fetch-depth: 0
 
       - name: Build
