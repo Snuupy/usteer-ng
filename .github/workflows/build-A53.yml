@@ -1,6 +1,8 @@
 
     
   
+name: Publish A53
+
 on:
   workflow_dispatch:
 
@@ -24,6 +26,13 @@ jobs:
           ref: master
           fetch-depth: 0
 
+      - name: Exclude ap-monitor from the APK build
+        run: |
+          sed -i 's/^ADD_EXECUTABLE(ap-monitor monitor.c parse.c)$/ADD_EXECUTABLE(ap-monitor EXCLUDE_FROM_ALL monitor.c parse.c)/' CMakeLists.txt
+          grep -Fx 'ADD_EXECUTABLE(ap-monitor EXCLUDE_FROM_ALL monitor.c parse.c)' CMakeLists.txt
+          # OpenWrt's Build/Prepare copies the files from the Git index.
+          git add -- CMakeLists.txt
+
       - name: Build
         uses: cmangla/gh-action-sdk@pr-hash-fixup-option
         env:
@@ -45,15 +54,3 @@ jobs:
               new_filename="${filename%.apk}_${{ matrix.arch }}.apk"
               mv bin/packages/${{ matrix.arch }}/action/"$filename" bin/packages/${{ matrix.arch }}/action/"$new_filename"
             done
-          else
-            echo "No APK files found"
-          fi
-
-      - uses: actions/upload-artifact@v6
-        with:
-          name: ls-${{ matrix.arch }}-${{ matrix.version }}
-          retention-days: 14
-          path: |
-            bin/packages/${{ matrix.arch }}/action/*.ipk
-            bin/packages/${{ matrix.arch }}/action/*.apk
-
