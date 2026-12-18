@@ -52,5 +52,3 @@ jobs:
             for apk_file in bin/packages/${{ matrix.arch }}/action/*.apk; do
               filename=$(basename "$apk_file")
               new_filename="${filename%.apk}_${{ matrix.arch }}.apk"
-              mv bin/packages/${{ matrix.arch }}/action/"$filename" bin/packages/${{ matrix.arch }}/action/"$new_filename"
-            done
