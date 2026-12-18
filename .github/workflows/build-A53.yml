@@ -41,14 +41,11 @@ jobs:
           PACKAGES: usteer-ng
           FIXUP: 1
 
-      - name: List outputs
-        run: |
-          find bin/packages
-          
-          # Renaming APK files to include architecture suffix
-          # e.g., librespot_0.8.0-r1.apk -> librespot_0.8.0-r1_aarch64_cortex-a53.apk
-          if ls bin/packages/${{ matrix.arch }}/action/*.apk 1> /dev/null 2>&1; then
-            echo "Processing APK files..."
-            for apk_file in bin/packages/${{ matrix.arch }}/action/*.apk; do
-              filename=$(basename "$apk_file")
-              new_filename="${filename%.apk}_${{ matrix.arch }}.apk"
+      - name: Upload APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: ls-${{ matrix.arch }}-${{ matrix.version }}
+          retention-days: 14
+          path: bin/packages/${{ matrix.arch }}/action/*.apk
+          if-no-files-found: error
+
